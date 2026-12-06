@@ -1,0 +1,8 @@
+# CNN (FaceNet) - namesti PO requirements.txt:
+#   pip install torch torchvision --index-url https://download.pytorch.org/whl/cpu
+#   pip install requests
+#   pip install facenet-pytorch --no-deps   # uradni pini (torch<2.3, numpy<2) so prestari; model deluje tudi z novejšimi
+torch
+torchvision
+requests
+facenet-pytorch

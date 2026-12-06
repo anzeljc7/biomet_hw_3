@@ -1,0 +1,18 @@
+.venv/
+__pycache__/
+results/cache/
+*.aux
+*.log
+*.out
+*.blg
+*.bbl
+*.synctex.gz
+
+# podatki (licenca CelebA, velikost) - prenesi po navodilih
+CelebA-HQ-small/
+CelebA-HQ-small.csv
+# gradiva predavateljev
+IBBLabs_*.pdf
+# IDE, dnevniki
+.idea/
+results/*.log
