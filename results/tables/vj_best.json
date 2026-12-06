@@ -1,0 +1,26 @@
+{
+  "best": {
+    "cascade": "alt",
+    "scale_factor": 1.05,
+    "min_neighbors": 1,
+    "min_size": 384
+  },
+  "calibration": [
+    0.08358662613981763,
+    -0.07634730538922156,
+    0.8361581920903954,
+    1.1437908496732025
+  ],
+  "prior_box": [
+    238,
+    187,
+    549,
+    751
+  ],
+  "default": {
+    "cascade": "default",
+    "scale_factor": 1.1,
+    "min_neighbors": 5,
+    "min_size": 64
+  }
+}
