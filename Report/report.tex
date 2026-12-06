@@ -1,0 +1,149 @@
+\documentclass[conference]{IEEEtran}
+\IEEEoverridecommandlockouts
+
+\usepackage[T1]{fontenc}
+\usepackage[utf8]{inputenc}
+\usepackage{lmodern}
+
+\usepackage{cite}
+\usepackage{amsmath,amssymb,amsfonts}
+\usepackage{graphicx}
+\usepackage{textcomp}
+\usepackage{xcolor}
+\usepackage{url}
+\usepackage{datetime}
+\usepackage{microtype}
+\usepackage{booktabs}
+\usepackage{tikz}
+\usetikzlibrary{positioning,arrows.meta}
+
+\newdateformat{schoolyear}{%
+  \ifthenelse{\month > 9}
+    {\the\year/\the\numexpr\year+1-2000\relax}
+    {\the\numexpr\year-1\relax/\the\numexpr\year-2000\relax}
+}
+\usepackage{parskip}
+% \input ni razširljiv znotraj tabular (booktabs \midrule) -> uporabimo TeX primitiv
+\makeatletter\newcommand{\inputtable}[1]{\@@input #1 }\makeatother
+
+\begin{document}
+
+\title{Assignment \#3:\\Face Recognition Pipeline on CelebA-HQ}
+
+\author{
+\IEEEauthorblockN{Tilen Anzeljc}
+\IEEEauthorblockA{\textit{IBB \schoolyear\today, FRI, UL} \\
+    \textit{student.email@student.uni-lj.si}}
+}
+
+\maketitle
+
+% ########################################
+\section{Introduction}
+A face recognition system detects a face, describes it and matches the description against a gallery. Detection errors propagate to recognition, so we evaluated both stages separately and as one pipeline (Fig.~\ref{fig:pipeline}). We used the Viola-Jones (VJ) detector~\cite{viola2001rapid} and four descriptors: local binary patterns (LBP), histograms of oriented gradients (HOG), dense scale-invariant feature transform (DSIFT) and the convolutional neural network (CNN) FaceNet. We evaluated (I)~detection, (II)~recognition of whole images and (III)~recognition of detected faces. We also added two components learned on the training identities: a box calibration that maps the square VJ box to the annotation style, and a whitened principal component analysis (WPCA) projection.
+
+\begin{figure}[t]
+\centering
+\begin{tikzpicture}[font=\scriptsize, node distance=2.6mm,
+  b/.style={draw, rounded corners=1.5pt, align=center, inner sep=2pt, minimum height=7mm},
+  opt/.style={b, dashed}, ar/.style={-{Latex[length=1.5mm]}}]
+\node[b] (img) {input\\image};
+\node[b, right=of img] (vj) {VJ\\detector};
+\node[opt, right=of vj] (cal) {box\\calibration};
+\node[b, right=of cal] (crop) {crop,\\resize};
+\node[b, right=of crop] (feat) {LBP / HOG /\\DSIFT / CNN};
+\node[opt, below=3mm of feat] (pca) {WPCA};
+\node[b, left=of pca] (nn) {1-NN per\\identity};
+\node[b, left=of nn] (rank) {ranked\\identities};
+\draw[ar] (img) -- (vj); \draw[ar] (vj) -- (cal); \draw[ar] (cal) -- (crop);
+\draw[ar] (crop) -- (feat); \draw[ar] (feat) -- (pca); \draw[ar] (pca) -- (nn);
+\draw[ar] (nn) -- (rank);
+\draw[ar, gray] (img.north) -- ++(0,2.2mm) -| node[pos=0.25, above, inner sep=1pt] {whole image (II)} (feat.north);
+\end{tikzpicture}
+\caption{The evaluated pipeline. Experiment (III) follows the solid path through the detector. Experiment (II) passes the whole image to the descriptor (gray path). Dashed blocks are our additions, both learned only on the training identities.}
+\label{fig:pipeline}
+\end{figure}
+
+% ########################################
+\section{Related Work}
+Viola and Jones~\cite{viola2001rapid} detected faces with a boosted cascade of Haar-like features. Classic face descriptors capture local texture and gradients: Ahonen et al.~\cite{ahonen2006face} concatenated LBP histograms over a grid, Dalal and Triggs~\cite{dalal2005histograms} proposed HOG, and Lowe~\cite{lowe2004distinctive} proposed SIFT. Eigenfaces~\cite{turk1991eigenfaces} and Fisherfaces~\cite{belhumeur1997eigenfaces} project faces to a compact linear subspace. Current systems learn embeddings with deep CNNs such as FaceNet~\cite{schroff2015facenet}, trained with margin-based losses such as ArcFace~\cite{deng2019arcface} and AdaFace~\cite{kim2022adaface}.
+
+% ########################################
+\section{Methodology}
+\textbf{Detection.} We run VJ on a grayscale, histogram-equalized image at half resolution. We keep the largest returned box as the face and fall back to the mean training box when VJ finds nothing. VJ returns a square around the inner face, while the annotations are taller boxes that include forehead and chin ($h/w\approx1.36$). A square can thus reach an intersection over union (IoU) of at most $0.735$. We therefore learn a calibration $(x,y,w,h)\mapsto(x{+}d_xw,\,y{+}d_yw,\,s_ww,\,s_hw)$, with each parameter set to the median ratio over training detections with IoU$\,\geq0.4$.
+
+\textbf{Description.} We crop the box, convert it to grayscale, resize it to $128{\times}128$ and equalize the histogram. LBP uses $P{=}8$, $R{=}1$ and 59 uniform patterns per cell of an $8{\times}8$ grid~\cite{ahonen2006face}. HOG uses 9 orientations, $16{\times}16$ cells and $2{\times}2$ blocks. DSIFT computes SIFT on a fixed $7{\times}7$ grid, applies RootSIFT~\cite{arandjelovic2012three} and concatenates the 49 descriptors. The CNN is FaceNet (Inception-ResNet-v1) trained on VGGFace2~\cite{schroff2015facenet,cao2018vggface2}, with a $160{\times}160$ RGB input and a 512-D output.
+
+\textbf{Matching.} We use the $\chi^2$ distance for LBP and the cosine distance otherwise. Each gallery identity gets the distance of its nearest image (1-NN), and identities are ranked by it. Optionally, descriptors are projected with WPCA learned on the training identities, after a square root for LBP histograms.
+
+% ########################################
+\section{Experiments}
+We used the provided CelebA-HQ~\cite{karras2018progressive,liu2015deep} subset: 856 images ($1024{\times}1024$) of 100 identities, split into 461 training images of 50 identities and 395 test images of 50 other identities. For 28 images with extra boxes on background faces, we kept the largest box.
+
+\textbf{Detection.} We tuned VJ on the training set over 4 OpenCV cascades, scaleFactor $\in\{1.05,1.1,1.2,1.3\}$, 10 values of minNeighbors (1--15) and minSize $\in\{64,128,256,384\}$\,px. We selected the setting with the highest mean IoU, where a missed face counts as IoU $=0$.
+
+\textbf{Recognition.} Training and test identities are disjoint, so we used leave-one-out on the test set: each test image is a probe once, and the other 394 images form the gallery. We report cumulative match characteristic (CMC) curves and Rank-1 and Rank-5 accuracy; chance Rank-1 is 2\%. In the strict variant, a probe without a detection counts as an error. The WPCA dimension ($25$--$200$) was chosen by two-fold cross-validation over training identities. We never used the test set to make a choice.
+
+% ########################################
+\section{Results and Discussion}
+
+\begin{table}[t]
+\caption{Detection (I): mean IoU on train and test, and on test the median IoU, the share of faces with IoU $\geq$ 0.5 and $\geq$ 0.7, and the miss rate.}
+\centering\footnotesize
+\setlength{\tabcolsep}{3.2pt}
+\begin{tabular}{@{}lcccccc@{}}
+\toprule
+ & \multicolumn{2}{c}{mean IoU} & med. & $\geq$.5 & $\geq$.7 & miss \\
+Method & train & test & test & [\%] & [\%] & [\%] \\
+\midrule
+\inputtable{tables/detection.tex}
+\bottomrule
+\end{tabular}
+\label{tab:det}
+\end{table}
+
+\begin{figure}[t]
+\centering
+\includegraphics[width=\columnwidth]{figs/detection.pdf}
+\caption{Top: test faces at the 90th, 50th and 3rd percentile of calibrated IoU (green: annotation, red: tuned VJ, blue: calibrated). Bottom: test IoU distribution. Calibration moves most faces beyond the limit of any square box.}
+\label{fig:det}
+\end{figure}
+
+\begin{table}[t]
+\caption{Recognition on the test set (leave-one-out, 50 identities), Rank-1/Rank-5 [\%]. VJ+cal.\ is the calibrated pipeline. Strict counts the 6 missed faces as errors.}
+\centering\footnotesize
+\setlength{\tabcolsep}{2.4pt}
+\resizebox{\columnwidth}{!}{%
+\begin{tabular}{@{}lccccc@{}}
+\toprule
+ & whole (II) & VJ (III) & VJ+cal. & strict & GT crop \\
+\midrule
+\inputtable{tables/recognition.tex}
+\bottomrule
+\end{tabular}}
+\label{tab:rec}
+\end{table}
+
+\begin{figure}[t]
+\centering
+\includegraphics[width=\columnwidth]{figs/cmc.pdf}
+\caption{CMC curves on the test set for raw descriptors. Color identifies the descriptor; line style identifies the input: whole image (II), calibrated VJ pipeline (III) or annotated crop.}
+\label{fig:cmc}
+\end{figure}
+
+\textbf{Detection.} Table~\ref{tab:det} and Fig.~\ref{fig:det} show experiment (I). Tuning selected the \texttt{alt} cascade, scaleFactor 1.05, minNeighbors 1 and minSize 384\,px. The large minSize removes false positives, which makes a low minNeighbors safe. Tuning raised the test mean IoU from 0.695 to 0.716 and cut missed faces from 4.1\% to 1.5\%. Calibration ($d_x{=}0.08$, $d_y{=}{-}0.08$, $s_w{=}0.84$, $s_h{=}1.14$) raised the mean IoU to 0.810. A fixed mean box scored even higher (0.837), because CelebA-HQ faces are already aligned. On this data, IoU reflects the annotation style more than detection quality.
+
+\textbf{Recognition.} Table~\ref{tab:rec} and Fig.~\ref{fig:cmc} show experiments (II) and (III). Detection improved every hand-crafted descriptor. From whole images to the calibrated pipeline, Rank-1 rose by 11.6 points for LBP, 12.4 for HOG and 6.9 for DSIFT. Whole images include hair, clothing and background, which vary between photos of a person. Calibration added up to 4.3 points over the raw VJ square. The strict variant cost at most 1.5 points. Surprisingly, annotated crops were worse than calibrated VJ crops for all hand-crafted descriptors (HOG: 32.9\% vs.\ 38.7\%). VJ places its box relative to the eyes and nose, so its crops are aligned more consistently than manual boxes. A higher IoU therefore does not imply better recognition.
+
+WPCA improved all hand-crafted descriptors in the pipeline, up to 47.3\% Rank-1 for HOG. Whitening suppresses the dominant directions of variation, such as illumination and pose, that carry little identity information. Fisherfaces (PCA with linear discriminant analysis) overfitted the 50 training identities and lowered Rank-1 of hand-crafted descriptors below 15\%, so we did not use it.
+
+FaceNet reached 98.2\% Rank-1 and barely depended on the input (98.0\% on whole images). Its large-scale training makes it robust to background and misalignment, and CelebA-HQ faces are large and frontal.
+% ########################################
+\section{Conclusion}
+We evaluated a VJ-based pipeline with three hand-crafted descriptors and a CNN. Tuning VJ reduced missed faces to 1.5\%, and box calibration raised mean IoU from 0.716 to 0.810. Detecting the face first improved hand-crafted descriptors by 7--12 Rank-1 points. Consistently aligned VJ crops beat annotated crops, and WPCA learned on disjoint identities added up to 10 points. FaceNet outperformed all hand-crafted descriptors by more than 50 points. The small, pre-aligned test set limits these conclusions; future work should use unaligned images and a landmark-based CNN detector.
+
+% ########################################
+\bibliographystyle{IEEEtran}
+\bibliography{report}
+
+\end{document}
