@@ -13,7 +13,7 @@ import sys
 from multiprocessing import Pool
 from pathlib import Path
 
-sys.path.insert(0, str(Path(__file__).resolve().parents[1]))
+sys.path.insert(0, str(Path(__file__).resolve().parents[2]))
 
 import cv2
 import matplotlib.pyplot as plt
@@ -89,7 +89,7 @@ def main():
     bins = np.linspace(0, 1, 41)
     ax.hist(test.iou_best, bins, alpha=0.6, label="VJ uglašen", color="tab:red")
     ax.hist(test.iou_cal, bins, alpha=0.6, label="VJ + kalibracija", color="tab:blue")
-    ax.axvline(0.735, ls="--", c="k", lw=1, label="meja za kvadrat (0.735)")
+    ax.axvline(0.75, ls="--", c="k", lw=1, label="najboljši kvadrat, medianski okvir (0.75)")
     ax.set_xlabel("IoU"); ax.set_ylabel("št. slik"); ax.legend(fontsize=8)
     plt.tight_layout(); plt.savefig(ROOT / "results" / "figs" / "iou_hist_test.png", dpi=120)
 

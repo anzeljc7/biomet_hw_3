@@ -14,7 +14,7 @@
 ## 2. Struktura
 ```
 src/      data.py, boxes.py, detection.py, preprocess.py, features.py, matching.py, evaluation.py, plots.py
-scripts/  s00_check_data … s08_make_report_figs (en eksperiment = ena skripta)
+scripts/  train/, experiments/, report/, pipeline/, checks/ (en korak = ena skripta)
 results/  figs/ tables/ cache/
 Report/   report.tex, figs/
 ```

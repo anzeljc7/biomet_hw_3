@@ -7,13 +7,13 @@ Vhodi:
   gt      - izrez ročno označenega okvirja (N2, zgornja meja)
 
 Izhod: results/cache/feat_{EKSTRAKTOR}_{VHOD}.npz s polji F, identity, idx, split, detected.
-Uporaba: python scripts/s06_extract_features.py [--no-cnn]
+Uporaba: python scripts/experiments/s06_extract_features.py [--no-cnn]
 """
 import sys
 from multiprocessing import Pool
 from pathlib import Path
 
-sys.path.insert(0, str(Path(__file__).resolve().parents[1]))
+sys.path.insert(0, str(Path(__file__).resolve().parents[2]))
 
 import numpy as np
 import pandas as pd

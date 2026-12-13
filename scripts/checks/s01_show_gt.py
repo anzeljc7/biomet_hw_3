@@ -2,7 +2,7 @@
 import sys
 from pathlib import Path
 
-sys.path.insert(0, str(Path(__file__).resolve().parents[1]))
+sys.path.insert(0, str(Path(__file__).resolve().parents[2]))
 
 import cv2
 import matplotlib.pyplot as plt
@@ -25,10 +25,14 @@ for name, a, b, expected in tests:
     print(f"  {name:24s} IoU = {got:.3f}   (pričakovano {expected:.3f})  {'OK' if ok else 'NAPAKA'}")
     assert ok
 
-# Kvadrat, ki se idealno prilega pokončnemu GT okvirju (razmerje 1.36):
+# Najboljši kvadrat za pokončen GT okvir z mediansko obliko (h/w = 1.36):
+# IoU(s) = w*s / (w*h + s^2 - w*s) je največji pri s = sqrt(w*h) -> 1 / (2*sqrt(h/w) - 1)
 gt = (0, 0, 100, 136)
-sq = (0, 18, 100, 100)
-print(f"  {'kvadrat v GT (h/w=1.36)':24s} IoU = {iou(gt, sq):.3f}   <- zgornja meja za VJ kvadrat")
+best_s = max(range(100, 137), key=lambda s: iou(gt, ((100 - s) / 2, (136 - s) / 2, s, s)))
+best = iou(gt, ((100 - best_s) / 2, (136 - best_s) / 2, best_s, best_s))
+print(f"  {'vpisan kvadrat (s = w)':24s} IoU = {iou(gt, (0, 18, 100, 100)):.3f}")
+print(f"  {'najboljši kvadrat':24s} IoU = {best:.3f} (s = {best_s}, formula {1 / (2 * 1.36 ** 0.5 - 1):.3f})"
+      "   <- zgornja meja za VJ kvadrat pri medianskem okvirju")
 
 # ---------- A2: GT okvirji na primerih ----------
 df = load_annotations()
