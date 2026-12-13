@@ -12,6 +12,8 @@ def cosine_dist(A, B=None):
 def chi2_dist(A, B=None, chunk=32):
     """Hi-kvadrat razdalja za histograme: sum (a-b)^2 / (a+b)."""
     B = A if B is None else B
+    # manjši kos za dolge vektorje, da vmesna matrika ne preseže ~0.4 GB (rezultat je enak)
+    chunk = max(1, min(chunk, int(5e7 // (len(B) * A.shape[1]))))
     D = np.empty((len(A), len(B)), dtype=np.float64)
     for s in range(0, len(A), chunk):
         a = A[s:s + chunk, None, :].astype(np.float64)

@@ -2,13 +2,13 @@
 import sys
 from pathlib import Path
 
-sys.path.insert(0, str(Path(__file__).resolve().parents[1]))
+sys.path.insert(0, str(Path(__file__).resolve().parents[2]))
 
 import matplotlib.pyplot as plt
 from skimage.feature import hog
 
 from src.data import ROOT, gt_box, load_annotations, load_image
-from src.features import (HOG_PARAMS, dsift_keypoints, extract_dsift, extract_hog,
+from src.features import (PARAMS, dsift_keypoints, hog_kwargs, extract_dsift, extract_hog,
                           extract_lbp, lbp_image)
 from src.preprocess import crop, to_gray
 
@@ -16,7 +16,7 @@ row = next(load_annotations().query("split == 'test'").itertuples())
 face = crop(load_image(row.idx), gt_box(row))
 gray = to_gray(face)
 
-_, hog_vis = hog(gray, visualize=True, **HOG_PARAMS)
+_, hog_vis = hog(gray, visualize=True, **hog_kwargs(**PARAMS["HOG"]))
 kps = dsift_keypoints(gray.shape[0])
 
 fig, ax = plt.subplots(1, 4, figsize=(12, 3.3))
