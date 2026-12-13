@@ -124,7 +124,6 @@ def fig_cmc():
     fig.subplots_adjust(left=0.13, right=0.985, top=0.985, bottom=0.39)
     leg = fig.legend(handles=h1, title="descriptor (color)", loc="upper left", ncol=2, columnspacing=1.0,
                      bbox_to_anchor=(0.06, 0.22), **kw)
-    fig.add_artist(leg)
     fig.legend(handles=h2, title="input (line style)", loc="upper right", bbox_to_anchor=(0.985, 0.22), **kw)
     fig.savefig(FIG / "cmc.pdf")
 

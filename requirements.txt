@@ -2,6 +2,5 @@ opencv-python>=4.10,<5
 numpy
 pandas
 scikit-image
-scikit-learn
 matplotlib
 tqdm

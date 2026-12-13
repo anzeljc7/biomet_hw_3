@@ -75,7 +75,7 @@ Viola and Jones~\cite{viola2001rapid} detected faces with a boosted cascade of H
 
 \textbf{Detection.} We ran VJ on a grayscale, histogram-equalized image at half resolution, which is faster and still finds the large faces. We kept the largest box because background faces are smaller, and used the mean training box when VJ found none, so that every image reached recognition. VJ returns a square around the inner face, while the annotations are taller and include the forehead and chin. For the median annotation, 1.36 times taller than wide, even the best square reaches an intersection over union (IoU) of only $0.75$. We therefore learned a calibration that shifts and stretches the VJ box into the annotation shape, $(x,y,w,h)\mapsto(x{+}d_xw,\,y{+}d_yw,\,s_ww,\,s_hw)$. Each parameter is the median over training detections, which ignores the few wrong ones: $d_x{=}0.08$, $d_y{=}{-0.08}$, $s_w{=}0.84$, $s_h{=}1.14$.
 
-\textbf{Feature extraction.} We cropped the face, converted it to grayscale, resized it to $128{\times}128$ and equalized its histogram, so that every extractor received faces of the same size and contrast. We chose four extractors that describe a face in different ways. LBP compares each pixel with its neighbors and counts the resulting texture codes. HOG counts edge directions, which capture the shape of the eyes, nose and mouth. DSIFT computes SIFT gradient descriptors at fixed points. All three work on a grid of cells and concatenate the cell histograms, so the vector also records where on the face each pattern occurs. FaceNet is a CNN trained to map images of the same person close together and of different people far apart.
+\textbf{Feature extraction.} We cropped the face, converted it to grayscale, resized it to $128{\times}128$ and equalized its histogram, so that every hand-crafted extractor received faces of the same size and contrast; FaceNet received a $160{\times}160$ color crop. We chose four extractors that describe a face in different ways. LBP compares each pixel with its neighbors and counts the resulting texture codes. HOG counts edge directions, which capture the shape of the eyes, nose and mouth. DSIFT computes SIFT gradient descriptors at fixed points. All three work on a grid of cells and concatenate the cell histograms, so the vector also records where on the face each pattern occurs. FaceNet is a CNN trained to map images of the same person close together and of different people far apart.
 
 \textbf{Matching.} We compared the vector of an unknown face (probe) with the vectors of all gallery images, computed by the same extractor. We used the $\chi^2$ distance for LBP, which suits histograms, and the cosine distance otherwise, which ignores vector magnitude. Each person got the distance of their most similar image (nearest neighbor, 1-NN), and we ranked the people by it.
 
@@ -83,7 +83,7 @@ Viola and Jones~\cite{viola2001rapid} detected faces with a boosted cascade of H
 \section{Experiments}
 \textbf{Data.} We used the provided CelebA-HQ subset~\cite{karras2018progressive,liu2015deep}: 856 images of 100 identities, split into 50 training and 50 different test identities. We made every choice on the training set and used the test set only for evaluation.
 
-\textbf{Experiment (I): detection.} We tuned the cascade, scaleFactor, minNeighbors and minSize of VJ over 640 combinations on the training set and measured the best setting (\texttt{alt} cascade, scaleFactor 1.05, minNeighbors 1, minSize 384\,px) on the test set. A missed face counted as IoU $=0$, so the choice rewards both accurate boxes and few misses.
+\textbf{Experiment (I): detection.} We tuned the cascade, scaleFactor, minNeighbors and minSize of VJ over 640 combinations by mean IoU on the training set and measured the best setting (\texttt{alt} cascade, scaleFactor 1.05, minNeighbors 1, minSize 384\,px) on the test set. A missed face counted as IoU $=0$, so the choice rewards both accurate boxes and few misses.
 
 \textbf{Features.} We tuned the hand-crafted descriptors by leave-one-out Rank-1 on calibrated VJ crops of the training set, gaining 4--7 points over common settings. LBP used 8 neighbors at radius 3 on a $10{\times}10$ grid, HOG 18 orientations and $10{\times}10$ cells, DSIFT a $7{\times}7$ grid with keypoint size 8 and RootSIFT~\cite{arandjelovic2012three}, and FaceNet was trained on VGGFace2~\cite{cao2018vggface2}.
 
@@ -111,7 +111,7 @@ Method & mean IoU & $\geq$0.5 [\%] & $\geq$0.7 [\%] & miss [\%] \\
 \begin{figure}[!h]
 \centering
 \includegraphics[width=\columnwidth]{figs/det_examples.pdf}
-\caption{Box calibration on a good, typical and poor test face (90th, 50th, 3rd percentile). Numbers: IoU of each box with the annotation.}
+\caption{Box calibration on a good, median and poor test face (90th, 50th, 3rd percentile). Numbers: IoU of each box with the annotation.}
 \label{fig:detex}
 \end{figure}
 
@@ -122,7 +122,7 @@ Method & mean IoU & $\geq$0.5 [\%] & $\geq$0.7 [\%] & miss [\%] \\
 \label{fig:dethist}
 \end{figure}
 
-\textbf{Recognition (II, III).} Table~\ref{tab:rec} and Fig.~\ref{fig:cmc} show that all hand-crafted descriptors recognized detected faces better than whole images, and calibration added a smaller further gain. Counting missed faces as errors changed the results little. Annotated crops scored lower than calibrated VJ crops. FaceNet recognized almost every face regardless of the input.
+\textbf{Recognition (II, III).} Table~\ref{tab:rec} and Fig.~\ref{fig:cmc} show that all hand-crafted descriptors recognized detected faces better than whole images, and calibration added a smaller further gain. Counting missed faces as errors changed the results little. With hand-crafted descriptors, annotated crops scored lower than calibrated VJ crops. FaceNet recognized almost every face regardless of the input.
 
 \begin{table}[!h]
 \caption{Rank-1 (R-1) and Rank-5 (R-5) accuracy [\%] on the test set. Strict: missed faces are errors; GT: annotated boxes.}
@@ -150,7 +150,7 @@ Method & mean IoU & $\geq$0.5 [\%] & $\geq$0.7 [\%] & miss [\%] \\
 \end{figure}
 
 \subsection{Discussion}
-A large minimum face size removed small false detections and let VJ accept weak candidates. The mean box is not a detector but a baseline that exploits the pre-aligned CelebA-HQ faces. Its top IoU shows that IoU here reflects annotation style more than detection quality.
+A large minimum face size removed small false detections and let VJ accept weak candidates (minNeighbors 1). The mean box is not a detector but a baseline that exploits the pre-aligned CelebA-HQ faces. Its top IoU shows that IoU here reflects annotation style more than detection quality.
 
 Whole images include hair, clothing and background, which change between photos. VJ places its box relative to the eyes and nose, so its crops are more consistent than manual boxes, which matters more for recognition than IoU. Calibration helped less, because the VJ square already covers the eyes, nose and mouth.
 

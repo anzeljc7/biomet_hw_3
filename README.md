@@ -6,6 +6,7 @@ Viola-Jones detekcija → izrez → značilke (LBP, HOG, Dense SIFT, FaceNet) �
 
 | Mapa / datoteka | Vsebina |
 |---|---|
+| `CelebA-HQ-small/`, `CelebA-HQ-small.csv` | podatki naloge (niso priloženi) – postavi ju v koren projekta |
 | `src/` | funkcije (detekcija, kalibracija, izrez, značilke, razdalje, CMC, `FaceRecognizer`) |
 | `scripts/train/` | učenje na train delu |
 | `scripts/experiments/` | eksperimenti (I), (II), (III) – številke v poročilu |

@@ -8,6 +8,10 @@ ROOT = Path(__file__).resolve().parents[1]
 CSV_PATH = ROOT / "CelebA-HQ-small.csv"
 IMG_DIR = ROOT / "CelebA-HQ-small"
 
+# izhodne mape (ob svežem prenosu kode še ne obstajajo)
+for _d in ("figs", "tables", "cache"):
+    (ROOT / "results" / _d).mkdir(parents=True, exist_ok=True)
+
 
 def load_raw_annotations(csv_path=CSV_PATH) -> pd.DataFrame:
     """Vse vrstice iz CSV, tudi več okvirjev na sliko."""
